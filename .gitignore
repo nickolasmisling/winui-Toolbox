@@ -1,0 +1,22 @@
+# .NET and WinUI build outputs
+[Bb]in/
+[Oo]bj/
+/artifacts/
+TestResults/
+
+# Local IDE settings
+.vs/
+*.suo
+*.user
+*.rsuser
+*.userosscache
+*.sln.docstates
+
+# Local credentials and signing keys
+.env
+.env.*
+!.env.example
+*.key
+*.pfx
+*.p12
+*.snk
