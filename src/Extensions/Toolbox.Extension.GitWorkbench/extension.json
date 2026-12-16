@@ -1,0 +1,15 @@
+{
+  "id": "toolbox.git-workbench",
+  "name": "Git Workbench",
+  "version": "1.0.0",
+  "description": "Native Git repository inspector with staging and commit workflow, color-coded unified diff viewer, searchable commit history, branch and stash manager, and contributor insights.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.GitWorkbench.dll",
+  "entryType": "Toolbox.Extension.GitWorkbench.GitWorkbenchExtension",
+  "iconGlyph": "\uE895",
+  "categories": [
+    "Git",
+    "Source Control",
+    "Developer Tools"
+  ]
+}

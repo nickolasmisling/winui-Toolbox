@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.hosts-services",
+  "name": "Hosts & Services",
+  "version": "1.0.0",
+  "description": "Windows Hosts File Editor with IP/hostname validation, duplicate detection, profiles, and DNS flush, plus live Windows Services and Scheduled Tasks explorer with CSV/JSON export.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.HostsServices.dll",
+  "entryType": "Toolbox.Extension.HostsServices.HostsServicesExtension",
+  "iconGlyph": "\uE977",
+  "categories": [
+    "System",
+    "Networking",
+    "Windows",
+    "Developer Tools"
+  ]
+}

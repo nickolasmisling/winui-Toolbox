@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.document-studio",
+  "name": "Document Studio",
+  "version": "1.0.0",
+  "description": "Generate PDF, DOCX, and XLSX documents from structured blocks or spreadsheets, and extract text, tables, and OCR data back out with an async job queue and export.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.DocumentStudio.dll",
+  "entryType": "Toolbox.Extension.DocumentStudio.DocumentStudioExtension",
+  "iconGlyph": "\uE8A5",
+  "categories": [
+    "Documents",
+    "Productivity",
+    "OCR",
+    "Data"
+  ]
+}

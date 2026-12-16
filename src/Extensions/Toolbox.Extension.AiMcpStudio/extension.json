@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.ai-mcp-studio",
+  "name": "AI & Automation Studio",
+  "version": "1.0.0",
+  "description": "Model Client (OpenAI-compatible, Anthropic, Gemini, FakeEcho), authenticated loopback HTTP API, compact 6-tool MCP server over Streamable HTTP, Action Console, and Workflow Profiles.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.AiMcpStudio.dll",
+  "entryType": "Toolbox.Extension.AiMcpStudio.AiMcpStudioExtension",
+  "iconGlyph": "\uE99A",
+  "categories": [
+    "AI",
+    "Automation",
+    "MCP",
+    "Developer Tools"
+  ]
+}

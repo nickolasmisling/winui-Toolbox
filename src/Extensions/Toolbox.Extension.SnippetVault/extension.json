@@ -1,0 +1,17 @@
+{
+  "id": "toolbox.snippet-vault",
+  "name": "Snippets & Pipeline",
+  "version": "1.0.0",
+  "description": "Persistent developer snippet manager with live {{placeholder}} expansion, smart content-detecting clipboard history with contextual actions, and a CyberChef-lite composable 19-step text transformation pipeline.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.SnippetVault.dll",
+  "entryType": "Toolbox.Extension.SnippetVault.SnippetVaultExtension",
+  "iconGlyph": "\uE77F",
+  "categories": [
+    "Snippets",
+    "Clipboard",
+    "Text Pipeline",
+    "Developer Tools",
+    "Productivity"
+  ]
+}

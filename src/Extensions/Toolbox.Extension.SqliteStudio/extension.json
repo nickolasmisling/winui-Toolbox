@@ -1,0 +1,15 @@
+{
+  "id": "toolbox.sqlite-studio",
+  "name": "SQLite & Data Studio",
+  "version": "1.0.0",
+  "description": "Native SQLite database browser, schema explorer, SQL query studio, RFC-4180 CSV-to-SQLite importer, JSON/CSV/Markdown exporter, and one-click JSON Schema generation.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.SqliteStudio.dll",
+  "entryType": "Toolbox.Extension.SqliteStudio.SqliteStudioExtension",
+  "iconGlyph": "\uEE94",
+  "categories": [
+    "Database",
+    "SQLite",
+    "Data"
+  ]
+}

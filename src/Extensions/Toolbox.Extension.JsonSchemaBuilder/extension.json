@@ -1,0 +1,15 @@
+{
+  "id": "toolbox.json-schema-builder",
+  "name": "JSON Schema Builder",
+  "version": "1.0.0",
+  "description": "Infer JSON Schemas from sample JSON, build and edit schemas visually with rich constraints, import existing schemas, and validate JSON payloads across Draft 2020-12, Draft 2019-09, and Draft-07.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.JsonSchemaBuilder.dll",
+  "entryType": "Toolbox.Extension.JsonSchemaBuilder.JsonSchemaBuilderExtension",
+  "iconGlyph": "\uE943",
+  "categories": [
+    "Developer Tools",
+    "JSON",
+    "Schema"
+  ]
+}

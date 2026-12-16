@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(ToolboxTargetFramework)</TargetFramework>
+    <TargetPlatformMinVersion>$(ToolboxTargetPlatformMinVersion)</TargetPlatformMinVersion>
+    <RootNamespace>Toolbox.Extension.SqliteStudio</RootNamespace>
+    <AssemblyName>Toolbox.Extension.SqliteStudio</AssemblyName>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="$(ToolboxWindowsAppSdkVersion)" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="$(ToolboxBuildToolsVersion)" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Toolbox.Contracts\Toolbox.Contracts.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="extension.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="DeployToolboxExtension" AfterTargets="Build">
+    <PropertyGroup>
+      <_ExtensionDeployDir>$(ToolboxExtensionsOutputRoot)\sqlite-studio\</_ExtensionDeployDir>
+      <_ExtensionNativeDir>$(_ExtensionDeployDir)runtimes\win-x64\native\</_ExtensionNativeDir>
+    </PropertyGroup>
+
+    <MakeDir Directories="$(_ExtensionDeployDir)" />
+    <MakeDir Directories="$(_ExtensionNativeDir)" />
+
+    <!-- Core extension manifest, assembly, debug symbols, and deps.json for AssemblyDependencyResolver -->
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\extension.json" DestinationFolder="$(_ExtensionDeployDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(_ExtensionDeployDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(_ExtensionDeployDir)" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+    <Copy SourceFiles="$(TargetDir)$(TargetName).deps.json" DestinationFolder="$(_ExtensionDeployDir)" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)$(TargetName).deps.json')" />
+
+    <!-- Private managed NuGet dependencies (Microsoft.Data.Sqlite + SQLitePCLRaw.*), excluding host/WinUI/WinRT assemblies -->
+    <ItemGroup>
+      <_PrivateManagedDlls Include="$(TargetDir)*.dll"
+                           Exclude="$(TargetPath);$(TargetDir)Toolbox.Contracts*.dll;$(TargetDir)Microsoft.WindowsAppSDK*.dll;$(TargetDir)Microsoft.WindowsAppRuntime*.dll;$(TargetDir)Microsoft.WinUI*.dll;$(TargetDir)Microsoft.UI.*.dll;$(TargetDir)Microsoft.Windows.*.dll;$(TargetDir)Microsoft.InteractiveExperiences.*.dll;$(TargetDir)Microsoft.Graphics.*.dll;$(TargetDir)Microsoft.Web.WebView2*.dll;$(TargetDir)WinRT.Runtime*.dll;$(TargetDir)System.*.dll;$(TargetDir)Microsoft.CSharp*.dll;$(TargetDir)Microsoft.VisualBasic*.dll;$(TargetDir)e_sqlite3.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PrivateManagedDlls)" DestinationFolder="$(_ExtensionDeployDir)" SkipUnchangedFiles="true" />
+
+    <!-- Native e_sqlite3.dll into BOTH runtimes\win-x64\native\ and root extension folder -->
+    <Copy SourceFiles="$(TargetDir)runtimes\win-x64\native\e_sqlite3.dll" DestinationFolder="$(_ExtensionNativeDir)" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)runtimes\win-x64\native\e_sqlite3.dll')" />
+    <Copy SourceFiles="$(TargetDir)runtimes\win-x64\native\e_sqlite3.dll" DestinationFolder="$(_ExtensionDeployDir)" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)runtimes\win-x64\native\e_sqlite3.dll')" />
+    <Copy SourceFiles="$(TargetDir)e_sqlite3.dll" DestinationFolder="$(_ExtensionNativeDir)" SkipUnchangedFiles="true" Condition="!Exists('$(TargetDir)runtimes\win-x64\native\e_sqlite3.dll') And Exists('$(TargetDir)e_sqlite3.dll')" />
+    <Copy SourceFiles="$(TargetDir)e_sqlite3.dll" DestinationFolder="$(_ExtensionDeployDir)" SkipUnchangedFiles="true" Condition="!Exists('$(TargetDir)runtimes\win-x64\native\e_sqlite3.dll') And Exists('$(TargetDir)e_sqlite3.dll')" />
+
+    <Message Importance="high" Text="[SqliteStudio] Deployed extension + private SQLite dependencies to $(_ExtensionDeployDir)" />
+  </Target>
+</Project>

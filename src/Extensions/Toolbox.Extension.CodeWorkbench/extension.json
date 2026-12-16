@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.code-workbench",
+  "name": "Code Workbench",
+  "version": "1.0.0",
+  "description": "Multi-tab Code Editor & Script Runner with autocomplete and draft recovery, Static Diagnostics, Guarded Patch Review with conflict detection & undo, Python unittest & .NET xUnit Test Explorer, and Multi-Runtime Library Explorer (.NET / Python / Node.js).",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.CodeWorkbench.dll",
+  "entryType": "Toolbox.Extension.CodeWorkbench.CodeWorkbenchExtension",
+  "iconGlyph": "\uE945",
+  "categories": [
+    "Code",
+    "Editor",
+    "Testing",
+    "Developer Tools"
+  ]
+}

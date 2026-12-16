@@ -1,0 +1,15 @@
+{
+  "id": "toolbox.dev-tools",
+  "name": "DevTools Suite",
+  "version": "1.0.0",
+  "description": "All-in-one developer utility suite: Side-by-Side Text & JSON Diff Viewer, ReDoS-safe Live Regex Lab, JWT Inspector, Encoders & Cryptographic Hashes, UUID/ULID & Timestamp Converter, Color WCAG 2.1 Contrast Lab, and Cron Expression Inspector.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.DevTools.dll",
+  "entryType": "Toolbox.Extension.DevTools.DevToolsExtension",
+  "iconGlyph": "\uE90F",
+  "categories": [
+    "Utilities",
+    "Developer Tools",
+    "Security"
+  ]
+}

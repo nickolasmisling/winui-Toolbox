@@ -1,0 +1,15 @@
+{
+  "id": "toolbox.api-client",
+  "name": "API Studio",
+  "version": "1.0.0",
+  "description": "Native REST & HTTP API Studio with environments, {{variable}} interpolation, cURL import/export, .http files, saved collections, history, and one-click JSON Schema generation.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.ApiClient.dll",
+  "entryType": "Toolbox.Extension.ApiClient.ApiClientExtension",
+  "iconGlyph": "\uE774",
+  "categories": [
+    "API",
+    "HTTP",
+    "Developer Tools"
+  ]
+}

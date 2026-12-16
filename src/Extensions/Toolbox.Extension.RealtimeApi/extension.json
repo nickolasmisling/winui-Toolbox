@@ -1,0 +1,17 @@
+{
+  "id": "toolbox.realtime-api",
+  "name": "Realtime & GraphQL",
+  "version": "1.0.0",
+  "description": "WebSocket client, Server-Sent Events (SSE) streamer, and GraphQL Studio with schema introspection, JSON Schema generation, and local loopback self-test server.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.RealtimeApi.dll",
+  "entryType": "Toolbox.Extension.RealtimeApi.RealtimeApiExtension",
+  "iconGlyph": "\uEC05",
+  "categories": [
+    "API",
+    "WebSocket",
+    "SSE",
+    "GraphQL",
+    "Developer Tools"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "toolbox.utilities-hub",
+  "name": "Utilities Hub",
+  "version": "1.0.0",
+  "description": "Essential daily-driver developer utilities: exact-decimal Scientific & Programmer Calculator with storage/unit conversions, Cryptographic Password & Diceware Passphrase Generator with entropy analysis, persisted multi-slot Scratch Disk Manager, and Safe No-JS Lightweight HTML / Web Reader.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.UtilitiesHub.dll",
+  "entryType": "Toolbox.Extension.UtilitiesHub.UtilitiesHubExtension",
+  "iconGlyph": "\uE8EF",
+  "categories": [
+    "Utilities",
+    "Calculator",
+    "Security",
+    "Scratchpad",
+    "Web"
+  ]
+}

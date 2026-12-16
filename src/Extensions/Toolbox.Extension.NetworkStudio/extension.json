@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.network-studio",
+  "name": "Network & Mock Studio",
+  "version": "1.0.0",
+  "description": "Local HTTP Mock Server with live traffic inspector, concurrent TCP port and ICMP ping prober, DNS and TLS/SSL certificate inspector, and IPv4/CIDR subnet calculator.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.NetworkStudio.dll",
+  "entryType": "Toolbox.Extension.NetworkStudio.NetworkStudioExtension",
+  "iconGlyph": "\uE839",
+  "categories": [
+    "Network",
+    "Mock Server",
+    "TLS",
+    "Developer Tools"
+  ]
+}

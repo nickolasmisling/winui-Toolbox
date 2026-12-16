@@ -1,0 +1,17 @@
+{
+  "id": "toolbox.power-rename",
+  "name": "PowerRename",
+  "version": "1.0.0",
+  "description": "Batch file & folder rename toolkit inspired by PowerToys PowerRename: ReDoS-safe regex with capture groups, ${counter} enumeration, case transforms, Windows collision detection, atomic two-phase rename, and full batch Undo.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.PowerRename.dll",
+  "entryType": "Toolbox.Extension.PowerRename.PowerRenameExtension",
+  "iconGlyph": "\uE8AC",
+  "order": 200,
+  "categories": [
+    "Files",
+    "Batch Rename",
+    "Regex",
+    "Utilities"
+  ]
+}

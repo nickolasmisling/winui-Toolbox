@@ -1,0 +1,17 @@
+{
+  "id": "toolbox.publishing-studio",
+  "name": "Publishing Studio",
+  "version": "1.0.0",
+  "description": "Report Composer with Design Doc / ADR / Postmortem templates, footnotes, TOC, and safe Markdown/HTML export; Transcript Workspace for SRT/VTT/speaker logs with analytics and search; and Design References Library.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.PublishingStudio.dll",
+  "entryType": "Toolbox.Extension.PublishingStudio.PublishingStudioExtension",
+  "iconGlyph": "\uE82D",
+  "order": 180,
+  "categories": [
+    "Writing",
+    "Documentation",
+    "Transcripts",
+    "References"
+  ]
+}

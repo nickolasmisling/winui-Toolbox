@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.markdown-studio",
+  "name": "Markdown & Scratchpad Studio",
+  "version": "1.0.0",
+  "description": "Fast, zero-WebView2 native WinUI 3 Markdown editor, live rich previewer with interactive task checkboxes, persistent developer scratchpad & daily notes library, live document outline, HTML5 exporter, and JSON-block-to-Schema handoff.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.MarkdownStudio.dll",
+  "entryType": "Toolbox.Extension.MarkdownStudio.MarkdownStudioExtension",
+  "iconGlyph": "\uE70F",
+  "categories": [
+    "Notes",
+    "Markdown",
+    "Documentation",
+    "Productivity"
+  ]
+}

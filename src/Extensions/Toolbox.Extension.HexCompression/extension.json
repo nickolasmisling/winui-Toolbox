@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.hex-compression",
+  "name": "Hex Inspector & Compression Lab",
+  "version": "1.0.0",
+  "description": "HxD-style paged hex inspector for multi-gigabyte files with magic-byte signature detection (30+ formats), little/big-endian Data Inspector and ASCII/hex byte search, plus a CyberChef-style Compression Lab for GZip, Deflate, ZLib and Brotli with live side-by-side benchmarks.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.HexCompression.dll",
+  "entryType": "Toolbox.Extension.HexCompression.HexCompressionExtension",
+  "iconGlyph": "\uE946",
+  "categories": [
+    "Binary",
+    "Hex",
+    "Compression",
+    "Developer Tools"
+  ]
+}

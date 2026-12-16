@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(ToolboxTargetFramework)</TargetFramework>
+    <TargetPlatformMinVersion>$(ToolboxTargetPlatformMinVersion)</TargetPlatformMinVersion>
+    <RootNamespace>Toolbox.Tests</RootNamespace>
+    <AssemblyName>Toolbox.Tests</AssemblyName>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="$(ToolboxWindowsAppSdkVersion)" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="$(ToolboxBuildToolsVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Toolbox.Contracts\Toolbox.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Toolbox.App\Toolbox.App.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.FileExplorer\Toolbox.Extension.FileExplorer.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.JsonSchemaBuilder\Toolbox.Extension.JsonSchemaBuilder.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.ApiClient\Toolbox.Extension.ApiClient.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.DevTools\Toolbox.Extension.DevTools.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.TerminalRunner\Toolbox.Extension.TerminalRunner.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.SqliteStudio\Toolbox.Extension.SqliteStudio.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.GitWorkbench\Toolbox.Extension.GitWorkbench.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.MarkdownStudio\Toolbox.Extension.MarkdownStudio.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.DataStudio\Toolbox.Extension.DataStudio.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.LogInspector\Toolbox.Extension.LogInspector.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.NetworkStudio\Toolbox.Extension.NetworkStudio.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.DiagramStudio\Toolbox.Extension.DiagramStudio.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.SnippetVault\Toolbox.Extension.SnippetVault.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.WindowsSystem\Toolbox.Extension.WindowsSystem.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.CodeWorkbench\Toolbox.Extension.CodeWorkbench.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.UtilitiesHub\Toolbox.Extension.UtilitiesHub.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.DocumentStudio\Toolbox.Extension.DocumentStudio.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.PublishingStudio\Toolbox.Extension.PublishingStudio.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.AiMcpStudio\Toolbox.Extension.AiMcpStudio.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.PowerRename\Toolbox.Extension.PowerRename.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.CryptoQrStudio\Toolbox.Extension.CryptoQrStudio.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.HexCompression\Toolbox.Extension.HexCompression.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.RealtimeApi\Toolbox.Extension.RealtimeApi.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Toolbox.Extension.HostsServices\Toolbox.Extension.HostsServices.csproj" />
+  </ItemGroup>
+</Project>

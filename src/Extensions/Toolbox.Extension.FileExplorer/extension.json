@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.file-explorer",
+  "name": "File Explorer",
+  "version": "2.0.0",
+  "description": "VS Code-style local file browser with pinned bookmarks, lazy tree, Find-in-Files content grep, Disk Usage analyzer, multi-select file ops (copy/cut/paste/zip/hashes), inline quick editor, split pane support, and dynamic cross-extension context menus.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.FileExplorer.dll",
+  "entryType": "Toolbox.Extension.FileExplorer.FileExplorerExtension",
+  "iconGlyph": "\uE8B7",
+  "categories": [
+    "Files",
+    "Search",
+    "Utilities",
+    "Productivity"
+  ]
+}

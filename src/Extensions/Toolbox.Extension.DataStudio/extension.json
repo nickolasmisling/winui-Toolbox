@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.data-studio",
+  "name": "Data Studio",
+  "version": "1.0.0",
+  "description": "Universal JSON ↔ YAML ↔ XML ↔ TOML ↔ CSV format converter, interactive JSON Tree & JSONPath query engine with filter predicates, and tabular Data Grid with column profiling and SQL INSERT / Markdown / CSV / JSON export.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.DataStudio.dll",
+  "entryType": "Toolbox.Extension.DataStudio.DataStudioExtension",
+  "iconGlyph": "\uE9D2",
+  "categories": [
+    "Data",
+    "Converter",
+    "JSON",
+    "Developer Tools"
+  ]
+}

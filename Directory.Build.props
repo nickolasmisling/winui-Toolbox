@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+    <ToolboxExtensionsOutputRoot>$(RepoRoot)artifacts\extensions</ToolboxExtensionsOutputRoot>
+    <ToolboxTargetFramework>net8.0-windows10.0.19041.0</ToolboxTargetFramework>
+    <ToolboxTargetPlatformMinVersion>10.0.19041.0</ToolboxTargetPlatformMinVersion>
+    <ToolboxWindowsAppSdkVersion>1.6.250602001</ToolboxWindowsAppSdkVersion>
+    <ToolboxBuildToolsVersion>10.0.26100.1742</ToolboxBuildToolsVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

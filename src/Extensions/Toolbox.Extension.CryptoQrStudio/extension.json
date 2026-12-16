@@ -1,0 +1,17 @@
+{
+  "id": "toolbox.crypto-qr-studio",
+  "name": "Crypto, Keys & QR Studio",
+  "version": "1.0.0",
+  "description": "ISO/IEC 18004 QR Code generator (URL/Text, Wi-Fi, vCard) with SVG & PNG export, RSA/ECDSA PEM keys, PKCS#10 CSR & X.509 self-signed certificates, and AES-256-GCM + HMAC + PBKDF2 cryptography.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.CryptoQrStudio.dll",
+  "entryType": "Toolbox.Extension.CryptoQrStudio.CryptoQrExtension",
+  "iconGlyph": "\uE8D7",
+  "categories": [
+    "Security",
+    "Crypto",
+    "QR Code",
+    "Certificates",
+    "Developer Tools"
+  ]
+}

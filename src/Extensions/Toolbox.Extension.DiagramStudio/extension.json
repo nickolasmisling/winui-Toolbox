@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.diagram-studio",
+  "name": "Diagram Studio",
+  "version": "1.0.0",
+  "description": "Native zero-WebView2 WinUI 3 Mermaid & Architecture Diagram Studio supporting Flowcharts, Sequence Diagrams, and ER Diagrams with live layered auto-layout, interactive vector Canvas, Zoom/Fit, and standalone SVG/MMD export.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.DiagramStudio.dll",
+  "entryType": "Toolbox.Extension.DiagramStudio.DiagramStudioExtension",
+  "iconGlyph": "\uF0B9",
+  "categories": [
+    "Diagrams",
+    "Architecture",
+    "Mermaid",
+    "Developer Tools"
+  ]
+}

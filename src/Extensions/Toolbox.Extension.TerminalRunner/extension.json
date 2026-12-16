@@ -1,0 +1,15 @@
+{
+  "id": "toolbox.terminal-runner",
+  "name": "Terminal & System",
+  "version": "1.0.0",
+  "description": "Integrated PowerShell and CMD interactive runner with streaming output, saved tasks and snippets, live System Pulse monitor, and searchable Windows Processes & Ports Inspector.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.TerminalRunner.dll",
+  "entryType": "Toolbox.Extension.TerminalRunner.TerminalRunnerExtension",
+  "iconGlyph": "\uE756",
+  "categories": [
+    "Terminal",
+    "System",
+    "Developer Tools"
+  ]
+}

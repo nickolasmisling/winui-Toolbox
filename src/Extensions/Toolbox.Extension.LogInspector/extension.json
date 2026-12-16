@@ -1,0 +1,16 @@
+{
+  "id": "toolbox.log-inspector",
+  "name": "Log Inspector",
+  "version": "1.0.0",
+  "description": "Structured JSONL/NDJSON and plain-text log & event stream analyzer with interactive error-spike histogram, Live Tail file watcher, Windows Event Log viewer, correlation-ID tracing, and JSON Schema / JSONL / CSV / Markdown export.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.LogInspector.dll",
+  "entryType": "Toolbox.Extension.LogInspector.LogInspectorExtension",
+  "iconGlyph": "\uE9D9",
+  "categories": [
+    "Logs",
+    "Diagnostics",
+    "Monitoring",
+    "Developer Tools"
+  ]
+}

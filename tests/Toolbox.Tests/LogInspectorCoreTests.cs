@@ -1,0 +1,153 @@
+using Toolbox.Extension.LogInspector.Core;
+using Xunit;
+
+namespace Toolbox.Tests;
+
+public sealed class LogInspectorCoreTests : IDisposable
+{
+    private readonly string _tempDir;
+    private readonly LogParserService _parser = new();
+    private readonly LogQueryEngine _engine = new();
+
+    public LogInspectorCoreTests()
+    {
+        _tempDir = Path.Combine(Path.GetTempPath(), $"WinUIToolbox_LogTests_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(_tempDir))
+            {
+                Directory.Delete(_tempDir, recursive: true);
+            }
+        }
+        catch
+        {
+            // Ignore cleanup locks.
+        }
+    }
+
+    [Fact]
+    public void LogParserService_ParsesJsonlPlainTextAccessLogsAndFoldsStackTraces()
+    {
+        const string mixed = """
+            {"timestamp":"2026-11-28T14:20:00Z","level":"ERROR","service":"billing-worker","message":"Charge failed","correlationId":"corr-42","latencyMs":412.5,"customerId":"c_99"}
+            2026-11-28 14:20:02.123 [WARN] [auth-service] Token near expiry correlationId=corr-42 latencyMs=18
+            2026-11-28 14:20:05.000 [ERROR] [db-pool] Deadlock detected
+            System.InvalidOperationException: Pool exhausted
+               at DbPool.Acquire() in DbPool.cs:line 42
+               at OrderHandler.Run() in OrderHandler.cs:line 18
+            127.0.0.1 - - [28/Nov/2026:14:20:09 +0000] "GET /api/orders HTTP/1.1" 500 512
+            """;
+
+        var entries = _parser.ParseText(mixed);
+        Assert.Equal(4, entries.Count);
+
+        // JSONL entry
+        Assert.True(entries[0].IsJson);
+        Assert.Equal(LogSeverity.Error, entries[0].Severity);
+        Assert.Equal("billing-worker", entries[0].Service);
+        Assert.Equal("corr-42", entries[0].CorrelationId);
+        Assert.Equal(412.5, entries[0].LatencyMs);
+        Assert.Equal("c_99", entries[0].StructuredFields["customerId"]);
+
+        // Plain-text logfmt inline fields
+        Assert.Equal(LogSeverity.Warn, entries[1].Severity);
+        Assert.Equal("auth-service", entries[1].Service);
+        Assert.Equal("corr-42", entries[1].CorrelationId);
+
+        // Multi-line stack trace folded into parent entry
+        Assert.Equal(LogSeverity.Error, entries[2].Severity);
+        Assert.Contains("Pool exhausted", entries[2].ExceptionText);
+        Assert.Contains("DbPool.Acquire", entries[2].ExceptionText);
+
+        // Apache access log 500 -> Error
+        Assert.Equal(LogSeverity.Error, entries[3].Severity);
+    }
+
+    [Fact]
+    public void LogSampleGenerator_AndLogQueryEngine_FilterHistogramStatsCorrelationAndExports()
+    {
+        var sampleText = LogSampleGenerator.GenerateMicroservicesLog(new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero));
+        var entries = _parser.ParseText(sampleText);
+        Assert.Equal(120, entries.Count);
+
+        // Unfiltered query produces stats & 24-bin histogram
+        var allResult = _engine.Execute(entries, new LogFilterOptions(), histogramBucketCount: 24);
+        Assert.Null(allResult.FilterError);
+        Assert.Equal(120, allResult.Stats.TotalCount);
+        Assert.True(allResult.Stats.TotalErrors > 0);
+        Assert.True(allResult.Stats.ErrorRatePercent > 0);
+        Assert.True(allResult.Stats.P95LatencyMs > 0);
+        Assert.Equal(24, allResult.Histogram.Count);
+        Assert.Equal(120, allResult.Histogram.Sum(b => b.TotalCount));
+
+        // Correlation ID trace across services
+        var corrId = entries.First(e => !string.IsNullOrWhiteSpace(e.CorrelationId)).CorrelationId!;
+        var traceResult = _engine.Execute(entries, new LogFilterOptions { CorrelationIdFilter = corrId });
+        Assert.NotEmpty(traceResult.Entries);
+        Assert.All(traceResult.Entries, e => Assert.Equal(corrId, e.CorrelationId));
+
+        // Invalid regex returns clean FilterError without throwing
+        var badRegex = _engine.Execute(entries, new LogFilterOptions { Query = "[unclosed", UseRegex = true });
+        Assert.NotNull(badRegex.FilterError);
+
+        // Exports: JSONL, CSV, Markdown
+        var subset = traceResult.Entries.Take(3).ToList();
+        var jsonl = LogQueryEngine.ExportJsonl(subset);
+        Assert.Equal(subset.Count, jsonl.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
+        var csv = LogQueryEngine.ExportCsv(subset);
+        Assert.Contains("Severity", csv, StringComparison.OrdinalIgnoreCase);
+        var md = LogQueryEngine.ExportMarkdown(subset);
+        Assert.Contains("|", md);
+    }
+
+    [Fact]
+    public void LiveFileTailer_ReadsInitialAppendsAndHandlesTruncation_AndWindowsEventXmlParses()
+    {
+        var logFile = Path.Combine(_tempDir, "live.jsonl");
+        File.WriteAllText(logFile, "{\"timestamp\":\"2026-11-29T10:00:00Z\",\"level\":\"INFO\",\"service\":\"app\",\"message\":\"boot\"}\n");
+
+        using (var tailer = new LiveFileTailer(logFile, _parser))
+        {
+            var initial = tailer.ReadInitial();
+            Assert.Single(initial);
+            Assert.Equal("boot", initial[0].Message);
+
+            // Append while tailing
+            File.AppendAllText(logFile, "{\"timestamp\":\"2026-11-29T10:00:05Z\",\"level\":\"ERROR\",\"service\":\"app\",\"message\":\"boom\"}\n");
+            var appended = tailer.PollNow();
+            Assert.Single(appended);
+            Assert.Equal("boom", appended[0].Message);
+            Assert.Equal(LogSeverity.Error, appended[0].Severity);
+
+            // Simulate log rotation / truncation
+            File.WriteAllText(logFile, "{\"timestamp\":\"2026-11-29T10:01:00Z\",\"level\":\"WARN\",\"service\":\"app\",\"message\":\"rotated\"}\n");
+            var rotated = tailer.PollNow();
+            Assert.Single(rotated);
+            Assert.Equal("rotated", rotated[0].Message);
+        }
+
+        // Windows Event XML parsing works deterministically without OS privileges
+        const string eventXml = """
+            <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+              <System>
+                <Provider Name="WinUIToolboxTest" />
+                <EventID>1001</EventID>
+                <Level>2</Level>
+                <TimeCreated SystemTime="2026-11-29T10:15:00.000Z" />
+              </System>
+              <EventData>
+                <Data>Sample failure detail</Data>
+              </EventData>
+            </Event>
+            """;
+        var parsedEvt = WindowsEventLogReader.ParseEventXml(eventXml, lineNumber: 1);
+        Assert.NotNull(parsedEvt);
+        Assert.Equal(LogSeverity.Error, parsedEvt!.Severity);
+        Assert.Equal("WinUIToolboxTest", parsedEvt.Service);
+    }
+}

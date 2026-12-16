@@ -1,0 +1,17 @@
+{
+  "id": "toolbox.windows-system",
+  "name": "Windows System Suite",
+  "version": "1.0.0",
+  "description": "Native Windows System Suite: safe Registry Explorer with .reg export and guarded HKCU editing, Device Manager & Hardware Inventory, Installed Software Catalog with CSV/JSON export, Installed Developer Tools Discovery, and Environment Variable & PATH Manager with Studio Override Profiles.",
+  "author": "WinUI Toolbox",
+  "entryAssembly": "Toolbox.Extension.WindowsSystem.dll",
+  "entryType": "Toolbox.Extension.WindowsSystem.WindowsSystemExtension",
+  "iconGlyph": "\uE950",
+  "categories": [
+    "System",
+    "Registry",
+    "Hardware",
+    "Environment",
+    "Developer Tools"
+  ]
+}
