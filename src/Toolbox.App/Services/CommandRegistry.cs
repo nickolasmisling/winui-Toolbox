@@ -175,10 +175,16 @@ public sealed class CommandRegistry : ICommandRegistry
     /// </summary>
     public IReadOnlyList<CommandContribution> Search(string? query)
     {
-        var all = GetCommands();
         if (string.IsNullOrWhiteSpace(query))
         {
-            return all;
+            return GetCommands();
+        }
+
+        // Only the matches need sorting. Score this snapshot outside the registry lock.
+        CommandContribution[] all;
+        lock (_sync)
+        {
+            all = _commands.Values.Select(entry => entry.Contribution).ToArray();
         }
 
         var trimmed = query.Trim();

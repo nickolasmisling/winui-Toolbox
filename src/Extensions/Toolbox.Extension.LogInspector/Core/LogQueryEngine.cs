@@ -19,13 +19,20 @@ public sealed class LogQueryEngine
     public LogQueryResult Execute(
         IReadOnlyList<LogEntry> allEntries,
         LogFilterOptions filter,
-        int histogramBucketCount = 24)
+        int histogramBucketCount = 24) =>
+        Execute(allEntries, filter, histogramBucketCount, null);
+
+    internal LogQueryResult Execute(
+        IReadOnlyList<LogEntry> allEntries,
+        LogFilterOptions filter,
+        int histogramBucketCount,
+        LogSummaryStats? cachedStats)
     {
         ArgumentNullException.ThrowIfNull(allEntries);
         ArgumentNullException.ThrowIfNull(filter);
 
         int bucketCount = Math.Clamp(histogramBucketCount, 6, 60);
-        LogSummaryStats overallStats = ComputeStats(allEntries);
+        LogSummaryStats overallStats = cachedStats?.Snapshot() ?? ComputeStats(allEntries);
 
         Regex? compiledRegex = null;
         string? filterError = null;
@@ -51,7 +58,6 @@ public sealed class LogQueryEngine
 
         // First pass: apply all non-time-bucket filters (used as the basis for the histogram
         // so clicking a bar highlights that time slice without collapsing the other bars).
-        var preTimeMatches = new List<LogEntry>(allEntries.Count);
         StringComparison textComparison = filter.CaseSensitive
             ? StringComparison.Ordinal
             : StringComparison.OrdinalIgnoreCase;
@@ -60,7 +66,11 @@ public sealed class LogQueryEngine
         bool hasServiceFilter = !string.IsNullOrWhiteSpace(filter.ServiceFilter);
         bool hasCorrelationFilter = !string.IsNullOrWhiteSpace(filter.CorrelationIdFilter);
 
-        if (filterError is null)
+        bool matchAll = !hasSeverityFilter && !hasServiceFilter && !hasCorrelationFilter &&
+                        !filter.PinnedOnly && query.Length == 0;
+        // Snapshot even the unfiltered rows: a live tail can append before the next render.
+        var preTimeMatches = matchAll ? new List<LogEntry>(allEntries) : new List<LogEntry>();
+        if (!matchAll && filterError is null)
         {
             foreach (LogEntry entry in allEntries)
             {
@@ -121,7 +131,7 @@ public sealed class LogQueryEngine
             DateTimeOffset end = filter.BucketEndUtc.Value;
             bool inclusiveEnd = filter.BucketInclusiveEnd;
 
-            finalEntries = new List<LogEntry>(preTimeMatches.Count);
+            finalEntries = new List<LogEntry>();
             foreach (LogEntry entry in preTimeMatches)
             {
                 if (!entry.Timestamp.HasValue)
@@ -145,7 +155,10 @@ public sealed class LogQueryEngine
             finalEntries = preTimeMatches;
         }
 
-        LogSummaryStats filteredStats = ComputeStats(finalEntries);
+        // Filtering can only remove entries, so equal counts imply the same population.
+        LogSummaryStats filteredStats = finalEntries.Count == allEntries.Count
+            ? overallStats.Snapshot()
+            : ComputeStats(finalEntries);
 
         return new LogQueryResult
         {

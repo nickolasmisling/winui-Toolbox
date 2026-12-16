@@ -50,10 +50,9 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
     private readonly IExtensionContext _context;
     private readonly Action<LogInspectorTabView, LogTabStateSnapshot> _onStateChanged;
     private readonly LogParserService _parser = new();
-    private readonly LogQueryEngine _queryEngine = new();
+    private readonly LogQuerySession _log = new();
     private readonly WindowsEventLogReader _eventLogReader = new();
 
-    private readonly List<LogEntry> _allEntries = new();
     private readonly LogFilterOptions _filter = new();
     private LogQueryResult _lastResult = new();
     private LogEntry? _selectedEntry;
@@ -805,8 +804,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
         string sampleText = LogSampleGenerator.GenerateMicroservicesLog();
         List<LogEntry> parsed = _parser.ParseText(sampleText);
 
-        _allEntries.Clear();
-        _allEntries.AddRange(parsed);
+        _log.Replace(parsed);
         _filter.Reset();
         SyncFilterControlsFromState();
         _currentPage = 0;
@@ -823,8 +821,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
         _channelCombo.Visibility = Visibility.Collapsed;
 
         List<LogEntry> parsed = _parser.ParseText(content);
-        _allEntries.Clear();
-        _allEntries.AddRange(parsed);
+        _log.Replace(parsed);
         _filter.Reset();
         SyncFilterControlsFromState();
         _currentPage = 0;
@@ -846,8 +843,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
         _channelCombo.Visibility = Visibility.Collapsed;
 
         List<LogEntry> parsed = _parser.ParseText(rawContent);
-        _allEntries.Clear();
-        _allEntries.AddRange(parsed);
+        _log.Replace(parsed);
         _filter.Reset();
         SyncFilterControlsFromState();
         _currentPage = 0;
@@ -879,10 +875,9 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
 
         WindowsEventLogResult result = _eventLogReader.ReadChannel(_windowsChannel, maxEntries: 150);
 
-        _allEntries.Clear();
+        _log.Replace(result.Success ? result.Entries : Array.Empty<LogEntry>());
         if (result.Success)
         {
-            _allEntries.AddRange(result.Entries);
             _context.Workbench.ShowNotification(
                 "Windows Event Log Loaded",
                 result.Message ?? $"Loaded {result.Entries.Count} events from {_windowsChannel}.",
@@ -983,7 +978,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
         try
         {
             var tailer = new LiveFileTailer(_activeFilePath, _parser);
-            int nextLine = _allEntries.Count > 0 ? _allEntries[^1].LineNumber + 1 : 1;
+            int nextLine = _log.NextLineNumber;
             tailer.SeekToEnd(nextLine);
             tailer.EntriesAppended += OnTailEntriesAppended;
             tailer.FileReset += OnTailFileReset;
@@ -1078,7 +1073,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
         _context.Workbench.DispatchOnUIThread(() =>
         {
             if (_disposed) return;
-            _allEntries.AddRange(appended);
+            _log.Append(appended);
 
             // Jump to the last page when live tailing so newly arrived lines are visible immediately
             RequeryAndRender();
@@ -1106,13 +1101,12 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
         _context.Workbench.DispatchOnUIThread(() =>
         {
             if (_disposed) return;
-            _allEntries.Clear();
-            _allEntries.AddRange(freshEntries);
+            _log.Replace(freshEntries);
             _currentPage = 0;
             RequeryAndRender();
             _context.Workbench.ShowNotification(
                 "Log File Rotated",
-                $"'{Path.GetFileName(_activeFilePath)}' was truncated or rotated — reloaded {_allEntries.Count} lines.",
+                $"'{Path.GetFileName(_activeFilePath)}' was truncated or rotated — reloaded {_log.Count} lines.",
                 NotificationLevel.Info);
         });
     }
@@ -1151,7 +1145,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
 
     private void RequeryAndRender(bool selectFirstErrorOrRow = false)
     {
-        _lastResult = _queryEngine.Execute(_allEntries, _filter, histogramBucketCount: 24);
+        _lastResult = _log.Execute(_filter, histogramBucketCount: 24);
 
         // Update source header
         _sourceTitleText.Text = _sourceTitle;
@@ -1808,7 +1802,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
 
     private void TogglePin(LogEntry entry)
     {
-        entry.IsPinned = !entry.IsPinned;
+        _log.TogglePin(entry);
         RequeryAndRender();
     }
 

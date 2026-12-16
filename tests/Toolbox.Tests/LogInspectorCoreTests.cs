@@ -9,6 +9,36 @@ public sealed class LogInspectorCoreTests : IDisposable
     private readonly LogParserService _parser = new();
     private readonly LogQueryEngine _engine = new();
 
+    [Fact]
+    public void QuerySession_RefreshesStatsAfterAppendPinAndReplacement()
+    {
+        var session = new LogQuerySession();
+        var first = new LogEntry { LineNumber = 7, Message = "one", LatencyMs = 12 };
+        session.Replace([first]);
+        var snapshot = session.Execute(new());
+        snapshot.Stats.SeverityCounts.Clear();
+        Assert.Equal(1, snapshot.OverallStats.SeverityCounts[LogSeverity.Info]);
+        snapshot.OverallStats.SeverityCounts.Clear();
+        var missing = session.Execute(new() { Query = "absent" });
+        Assert.Empty(missing.Entries);
+        Assert.Equal(1, missing.OverallStats.SeverityCounts[LogSeverity.Info]);
+        Assert.Equal(8, session.NextLineNumber);
+
+        session.Append([new LogEntry { LineNumber = 8, Message = "two", LatencyMs = 99 }]);
+        Assert.Single(snapshot.Entries);
+        var filtered = session.Execute(new() { Query = "one" });
+        Assert.Equal(12d, filtered.Stats.P95LatencyMs);
+        Assert.Equal(99d, filtered.OverallStats.P95LatencyMs);
+        session.TogglePin(first);
+        var pinned = session.Execute(new() { PinnedOnly = true });
+        Assert.Same(first, Assert.Single(pinned.Entries));
+        Assert.Equal(1, pinned.OverallStats.PinnedCount);
+        session.Replace([new LogEntry { Message = "new" }, new LogEntry { Message = "other" }]);
+        var replaced = session.Execute(new());
+        Assert.Equal(0, replaced.OverallStats.PinnedCount);
+        Assert.Null(replaced.OverallStats.P95LatencyMs);
+    }
+
     public LogInspectorCoreTests()
     {
         _tempDir = Path.Combine(Path.GetTempPath(), $"WinUIToolbox_LogTests_{Guid.NewGuid():N}");

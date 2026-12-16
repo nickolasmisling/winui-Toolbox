@@ -292,6 +292,14 @@ public sealed class LogSummaryStats
     public int UniqueCorrelationCount { get; set; }
 
     public int PinnedCount { get; set; }
+
+    internal LogSummaryStats Snapshot()
+    {
+        var copy = (LogSummaryStats)MemberwiseClone();
+        copy.SeverityCounts = new(SeverityCounts);
+        copy.TopServices = TopServices.ToArray();
+        return copy;
+    }
 }
 
 public sealed class LogQueryResult
