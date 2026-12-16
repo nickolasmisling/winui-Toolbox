@@ -34,6 +34,7 @@ internal sealed class LogHistogramControl : UserControl
     private IReadOnlyList<LogHistogramBucket> _buckets = Array.Empty<LogHistogramBucket>();
     private DateTimeOffset? _selectedStartUtc;
     private DateTimeOffset? _selectedEndUtc;
+    private int? _selectedRowBucket;
 
     public event Action<LogHistogramBucket?>? BucketClicked;
 
@@ -165,12 +166,12 @@ internal sealed class LogHistogramControl : UserControl
 
     public void UpdateData(
         IReadOnlyList<LogHistogramBucket> buckets,
-        DateTimeOffset? selectedStartUtc,
-        DateTimeOffset? selectedEndUtc)
+        LogFilterOptions filter)
     {
         _buckets = buckets ?? Array.Empty<LogHistogramBucket>();
-        _selectedStartUtc = selectedStartUtc;
-        _selectedEndUtc = selectedEndUtc;
+        _selectedStartUtc = filter.BucketStartUtc;
+        _selectedEndUtc = filter.BucketEndUtc;
+        _selectedRowBucket = filter.RowBucketIndex;
         Render();
     }
 
@@ -206,9 +207,17 @@ internal sealed class LogHistogramControl : UserControl
 
         _axisStartText.Text = _buckets[0].Label;
         _axisMidText.Text = _buckets[_buckets.Count / 2].Label;
-        _axisEndText.Text = _buckets[^1].EndUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        var last = _buckets[^1];
+        _axisEndText.Text = last.StartIndex is int first
+            ? $"Row {first + last.TotalCount}"
+            : last.EndUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
 
-        if (_selectedStartUtc.HasValue && _selectedEndUtc.HasValue)
+        if (_selectedRowBucket is int index && index < _buckets.Count)
+        {
+            _rangeHint.Text = $"{_buckets[index].RangeLabel} (click bar again to clear)";
+            _rangeHint.Foreground = LogInspectorTheme.AccentText(this);
+        }
+        else if (_selectedStartUtc.HasValue && _selectedEndUtc.HasValue)
         {
             string s = _selectedStartUtc.Value.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
             string e = _selectedEndUtc.Value.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
@@ -217,7 +226,9 @@ internal sealed class LogHistogramControl : UserControl
         }
         else
         {
-            _rangeHint.Text = "Click any bar to filter by time window";
+            _rangeHint.Text = last.StartIndex.HasValue
+                ? "Click a bar to filter by row range"
+                : "Click any bar to filter by time window";
             _rangeHint.Foreground = LogInspectorTheme.SecondaryText(this);
         }
 
@@ -234,10 +245,9 @@ internal sealed class LogHistogramControl : UserControl
             _barsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             LogHistogramBucket bucket = _buckets[i];
 
-            bool isSelected = _selectedStartUtc.HasValue &&
-                              _selectedEndUtc.HasValue &&
-                              bucket.StartUtc == _selectedStartUtc.Value &&
-                              bucket.EndUtc == _selectedEndUtc.Value;
+            bool isSelected = bucket.StartIndex.HasValue
+                ? bucket.Index == _selectedRowBucket
+                : bucket.StartUtc == _selectedStartUtc && bucket.EndUtc == _selectedEndUtc;
 
             double totalRatio = bucket.TotalCount / (double)maxTotal;
             double totalHeight = bucket.TotalCount == 0 ? 0 : Math.Max(4.0, totalRatio * MaxBarHeight);
@@ -319,10 +329,8 @@ internal sealed class LogHistogramControl : UserControl
                 Child = barStack
             };
 
-            string startStr = bucket.StartUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-            string endStr = bucket.EndUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-            string tip = $"{startStr} – {endStr}\nTotal: {bucket.TotalCount}  |  Errors: {bucket.ErrorCount}  |  Warns: {bucket.WarnCount}  |  Info/Other: {bucket.InfoCount}\n" +
-                         (isSelected ? "Click to clear time-slice filter" : "Click to filter to this time slice");
+            string tip = $"{bucket.RangeLabel}\nTotal: {bucket.TotalCount}  |  Errors: {bucket.ErrorCount}  |  Warns: {bucket.WarnCount}  |  Info/Other: {bucket.InfoCount}\n" +
+                         (isSelected ? "Click to clear this filter" : "Click to filter to this range");
             ToolTipService.SetToolTip(cell, tip);
 
             LogHistogramBucket captured = bucket;

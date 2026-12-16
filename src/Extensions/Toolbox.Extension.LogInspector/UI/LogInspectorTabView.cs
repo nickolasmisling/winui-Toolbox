@@ -1146,6 +1146,12 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
     private void RequeryAndRender(bool selectFirstErrorOrRow = false)
     {
         _lastResult = _log.Execute(_filter, histogramBucketCount: 24);
+        if (_filter.RowBucketIndex is int index &&
+            (index >= _lastResult.Histogram.Count || !_lastResult.Histogram[index].StartIndex.HasValue))
+        {
+            // A narrower search or a new timestamped stream can remove the selected group.
+            _filter.SelectBucket(null);
+        }
 
         // Update source header
         _sourceTitleText.Text = _sourceTitle;
@@ -1186,7 +1192,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
         }
 
         // Update histogram
-        _histogramControl.UpdateData(_lastResult.Histogram, _filter.BucketStartUtc, _filter.BucketEndUtc);
+        _histogramControl.UpdateData(_lastResult.Histogram, _filter);
 
         // Update active filter chips
         RebuildActiveFilterChips();
@@ -1246,7 +1252,15 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
                 }));
         }
 
-        if (_filter.BucketStartUtc.HasValue && _filter.BucketEndUtc.HasValue)
+        if (_filter.RowBucketIndex is int rowBucket)
+        {
+            _activeChipsPanel.Children.Add(MakeRemovableChip(
+                _lastResult.Histogram[rowBucket].RangeLabel,
+                LogInspectorTheme.AccentText(this),
+                LogInspectorTheme.SubtleSurface(this),
+                () => OnHistogramBucketClicked(null)));
+        }
+        else if (_filter.BucketStartUtc.HasValue && _filter.BucketEndUtc.HasValue)
         {
             string s = _filter.BucketStartUtc.Value.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
             string e = _filter.BucketEndUtc.Value.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
@@ -1254,14 +1268,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
                 $"Time: {s}–{e}",
                 LogInspectorTheme.AccentText(this),
                 LogInspectorTheme.SubtleSurface(this),
-                () =>
-                {
-                    _filter.BucketStartUtc = null;
-                    _filter.BucketEndUtc = null;
-                    _filter.BucketInclusiveEnd = false;
-                    _currentPage = 0;
-                    RequeryAndRender();
-                }));
+                () => OnHistogramBucketClicked(null)));
         }
 
         _activeChipsPanel.Visibility = _activeChipsPanel.Children.Count > 0
@@ -1721,18 +1728,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
 
     private void OnHistogramBucketClicked(LogHistogramBucket? bucket)
     {
-        if (bucket is null)
-        {
-            _filter.BucketStartUtc = null;
-            _filter.BucketEndUtc = null;
-            _filter.BucketInclusiveEnd = false;
-        }
-        else
-        {
-            _filter.BucketStartUtc = bucket.StartUtc;
-            _filter.BucketEndUtc = bucket.EndUtc;
-            _filter.BucketInclusiveEnd = bucket.IsFinalBucket;
-        }
+        _filter.SelectBucket(bucket);
 
         _currentPage = 0;
         RequeryAndRender();
@@ -1749,9 +1745,7 @@ internal sealed class LogInspectorTabView : UserControl, IDisposable
         _filter.CorrelationIdFilter = corr;
         // Clear service & time filters so the user sees the ENTIRE distributed trace across all services!
         _filter.ServiceFilter = null;
-        _filter.BucketStartUtc = null;
-        _filter.BucketEndUtc = null;
-        _filter.BucketInclusiveEnd = false;
+        _filter.SelectBucket(null);
         _currentPage = 0;
 
         RequeryAndRender();

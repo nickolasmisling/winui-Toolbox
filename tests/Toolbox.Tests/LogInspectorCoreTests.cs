@@ -10,6 +10,70 @@ public sealed class LogInspectorCoreTests : IDisposable
     private readonly LogQueryEngine _engine = new();
 
     [Fact]
+    public void UntimedLog_DrilldownUsesFilteredRowsAndSurvivesCloning()
+    {
+        var entries = Enumerable.Range(1, 26).Select(i => new LogEntry
+        {
+            LineNumber = i, Message = i % 2 == 0 ? "keep" : "omit",
+            Severity = i % 4 == 0 ? LogSeverity.Warn : LogSeverity.Error
+        }).ToList();
+        var filter = new LogFilterOptions { Query = "keep" };
+        var all = _engine.Execute(entries, filter, 6);
+        Assert.Equal(13, all.Entries.Count);
+        var seen = new List<LogEntry>();
+        foreach (var bucket in all.Histogram)
+        {
+            filter.SelectBucket(bucket);
+            var slice = _engine.Execute(entries, filter.Clone(), 6);
+            Assert.Equal(seen.Count, bucket.StartIndex);
+            Assert.Equal(bucket.TotalCount, slice.Entries.Count);
+            Assert.Equal(bucket.WarnCount, slice.Stats.WarnCount);
+            Assert.Equal(bucket.ErrorCount, slice.Stats.ErrorCount);
+            Assert.Equal(13, slice.Histogram.Sum(b => b.TotalCount));
+            seen.AddRange(slice.Entries);
+        }
+        Assert.Equal(all.Entries, seen);
+        filter.SelectBucket(null);
+        Assert.Equal(all.Entries, _engine.Execute(entries, filter, 6).Entries);
+        filter.SelectBucket(all.Histogram[0]);
+        filter.Reset();
+        Assert.False(filter.HasActiveFilters);
+        Assert.Equal(entries, _engine.Execute(entries, filter, 6).Entries);
+    }
+
+    [Fact]
+    public void Timeline_EachBucketReturnsExactlyTheRowsItCounts()
+    {
+        var start = DateTimeOffset.UnixEpoch;
+        // Six buckets with a fractional tick width and rows exactly on the rounded edges.
+        var entries = new[] { 0L, 1666667, 3333334, 5000001, 6666668, 8333335, 10000002, 10000003 }
+            .Select(t => new LogEntry { Timestamp = start.AddTicks(t) }).ToList();
+        var histogram = _engine.BuildHistogram(entries, 6);
+        var seen = new List<LogEntry>();
+        foreach (var bucket in histogram)
+        {
+            var result = _engine.Execute(entries, new LogFilterOptions
+            {
+                BucketStartUtc = bucket.StartUtc, BucketEndUtc = bucket.EndUtc,
+                BucketInclusiveEnd = bucket.IsFinalBucket
+            }, 6);
+            Assert.Equal(bucket.TotalCount, result.Entries.Count);
+            seen.AddRange(result.Entries);
+        }
+        Assert.Equal(entries, seen);
+    }
+
+    [Fact]
+    public void Timeline_CanPadSingleEventsAtBothDateLimits()
+    {
+        foreach (var date in new[] { DateTimeOffset.MinValue, DateTimeOffset.MaxValue })
+        {
+            var result = _engine.Execute([new LogEntry { Timestamp = date }], new());
+            Assert.Equal(1, result.Histogram.Sum(b => b.TotalCount));
+        }
+    }
+
+    [Fact]
     public void QuerySession_RefreshesStatsAfterAppendPinAndReplacement()
     {
         var session = new LogQuerySession();

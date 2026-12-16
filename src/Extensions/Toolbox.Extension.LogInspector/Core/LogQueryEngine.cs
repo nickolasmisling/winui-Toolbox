@@ -125,6 +125,11 @@ public sealed class LogQueryEngine
         {
             finalEntries = new List<LogEntry>();
         }
+        else if (filter.RowBucketIndex is int index && (uint)index < (uint)histogram.Count &&
+                 histogram[index].StartIndex is int offset)
+        {
+            finalEntries = preTimeMatches.GetRange(offset, histogram[index].TotalCount);
+        }
         else if (filter.BucketStartUtc.HasValue && filter.BucketEndUtc.HasValue)
         {
             DateTimeOffset start = filter.BucketStartUtc.Value;
@@ -283,22 +288,24 @@ public sealed class LogQueryEngine
         TimeSpan span = end - start;
         if (span.TotalSeconds < 1)
         {
-            start = start.AddSeconds(-30);
-            end = end.AddSeconds(30);
+            const long padding = 30 * TimeSpan.TicksPerSecond;
+            start = start.AddTicks(-Math.Min(padding, start.Ticks));
+            end = end.AddTicks(Math.Min(padding, DateTimeOffset.MaxValue.Ticks - end.Ticks));
             span = end - start;
         }
 
-        double bucketTicks = span.Ticks / (double)bucketCount;
+        // Use the exact same integral width for placement and the clickable boundaries.
+        long bucketTicks = (span.Ticks + bucketCount - 1) / bucketCount;
         bool multiDay = span.TotalHours >= 24;
         string labelFormat = multiDay ? "MM-dd HH:mm" : "HH:mm:ss";
 
         var buckets = new LogHistogramBucket[bucketCount];
         for (int i = 0; i < bucketCount; i++)
         {
-            DateTimeOffset bStart = start.AddTicks((long)Math.Round(i * bucketTicks));
+            DateTimeOffset bStart = start.AddTicks(i * bucketTicks);
             DateTimeOffset bEnd = i == bucketCount - 1
                 ? end
-                : start.AddTicks((long)Math.Round((i + 1) * bucketTicks));
+                : bStart.AddTicks(bucketTicks);
 
             buckets[i] = new LogHistogramBucket
             {
@@ -318,9 +325,7 @@ public sealed class LogQueryEngine
             }
 
             DateTimeOffset utc = e.Timestamp.Value.ToUniversalTime();
-            double normalized = (utc - start).Ticks / (double)span.Ticks;
-            int idx = (int)Math.Floor(normalized * bucketCount);
-            idx = Math.Clamp(idx, 0, bucketCount - 1);
+            int idx = (int)Math.Min((utc - start).Ticks / bucketTicks, bucketCount - 1);
 
             LogHistogramBucket b = buckets[idx];
             b.TotalCount++;
@@ -343,31 +348,27 @@ public sealed class LogQueryEngine
 
     private static IReadOnlyList<LogHistogramBucket> BuildIndexFallbackHistogram(IReadOnlyList<LogEntry> entries, int bucketCount)
     {
-        DateTimeOffset anchor = DateTimeOffset.UtcNow;
         var buckets = new LogHistogramBucket[bucketCount];
-        double step = entries.Count / (double)bucketCount;
 
         for (int i = 0; i < bucketCount; i++)
         {
-            int fromLine = (int)Math.Floor(i * step) + 1;
-            buckets[i] = new LogHistogramBucket
+            int start = (int)((long)i * entries.Count / bucketCount);
+            int end = (int)((long)(i + 1) * entries.Count / bucketCount);
+            var bucket = new LogHistogramBucket
             {
                 Index = i,
-                StartUtc = anchor.AddSeconds(i),
-                EndUtc = anchor.AddSeconds(i + 1),
-                Label = $"L{fromLine}",
+                StartIndex = start,
+                TotalCount = end - start,
+                Label = $"Row {start + 1}",
                 IsFinalBucket = i == bucketCount - 1
             };
-        }
-
-        for (int i = 0; i < entries.Count; i++)
-        {
-            int idx = Math.Clamp((int)(i / step), 0, bucketCount - 1);
-            LogHistogramBucket b = buckets[idx];
-            b.TotalCount++;
-            if (entries[i].Severity.IsErrorOrFatal()) b.ErrorCount++;
-            else if (entries[i].Severity == LogSeverity.Warn) b.WarnCount++;
-            else b.InfoCount++;
+            for (int row = start; row < end; row++)
+            {
+                if (entries[row].Severity.IsErrorOrFatal()) bucket.ErrorCount++;
+                else if (entries[row].Severity == LogSeverity.Warn) bucket.WarnCount++;
+                else bucket.InfoCount++;
+            }
+            buckets[i] = bucket;
         }
 
         return buckets;

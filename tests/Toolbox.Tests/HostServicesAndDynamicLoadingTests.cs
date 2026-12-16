@@ -51,6 +51,23 @@ public sealed class HostServicesAndDynamicLoadingTests : IDisposable
     }
 
     [Fact]
+    public async Task CommandPalette_PrefersRecentTiesWithoutPromotingWeakerMatches()
+    {
+        var registry = new CommandRegistry();
+        foreach (var id in new[] { "open.alpha", "open.beta", "reopen" })
+        {
+            registry.RegisterCommand(new CommandContribution { Id = id, Title = id }, _ => Task.CompletedTask);
+        }
+        await registry.ExecuteCommandAsync("OPEN.BETA");
+        await registry.ExecuteCommandAsync("reopen");
+
+        Assert.Equal(new[] { "open.beta", "open.alpha", "reopen" },
+            registry.SearchWithRecents("open").Select(x => x.Command.Id));
+        Assert.Equal("open.alpha", registry.Search("open")[0].Id);
+        Assert.Equal("reopen", registry.SearchWithRecents("")[0].Command.Id);
+    }
+
+    [Fact]
     public async Task CommandRegistry_RegistersExecutesFuzzySearchesRecentsAndUnregistersByExtension()
     {
         var logger = new ExtensionLogger();

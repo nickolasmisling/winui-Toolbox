@@ -200,12 +200,24 @@ public sealed class LogFilterOptions
 
     public bool BucketInclusiveEnd { get; set; }
 
+    public int? RowBucketIndex { get; private set; }
+
+    public void SelectBucket(LogHistogramBucket? bucket)
+    {
+        bool byRow = bucket?.StartIndex is not null;
+        RowBucketIndex = byRow ? bucket!.Index : null;
+        BucketStartUtc = byRow ? null : bucket?.StartUtc;
+        BucketEndUtc = byRow ? null : bucket?.EndUtc;
+        BucketInclusiveEnd = !byRow && bucket?.IsFinalBucket == true;
+    }
+
     public bool HasActiveFilters =>
         !string.IsNullOrWhiteSpace(Query) ||
         EnabledSeverities.Count < Enum.GetValues<LogSeverity>().Length ||
         !string.IsNullOrWhiteSpace(ServiceFilter) ||
         !string.IsNullOrWhiteSpace(CorrelationIdFilter) ||
         PinnedOnly ||
+        RowBucketIndex.HasValue ||
         BucketStartUtc.HasValue ||
         BucketEndUtc.HasValue;
 
@@ -218,9 +230,7 @@ public sealed class LogFilterOptions
         ServiceFilter = null;
         CorrelationIdFilter = null;
         PinnedOnly = false;
-        BucketStartUtc = null;
-        BucketEndUtc = null;
-        BucketInclusiveEnd = false;
+        SelectBucket(null);
     }
 
     public LogFilterOptions Clone() => new()
@@ -232,6 +242,7 @@ public sealed class LogFilterOptions
         ServiceFilter = ServiceFilter,
         CorrelationIdFilter = CorrelationIdFilter,
         PinnedOnly = PinnedOnly,
+        RowBucketIndex = RowBucketIndex,
         BucketStartUtc = BucketStartUtc,
         BucketEndUtc = BucketEndUtc,
         BucketInclusiveEnd = BucketInclusiveEnd
@@ -241,6 +252,13 @@ public sealed class LogFilterOptions
 public sealed class LogHistogramBucket
 {
     public int Index { get; set; }
+
+    // Without timestamps, positions refer to the rows remaining after text and facet filters.
+    public int? StartIndex { get; init; }
+
+    public string RangeLabel => StartIndex is int first
+        ? $"Rows {first + 1}–{first + TotalCount}"
+        : $"{StartUtc.ToLocalTime():HH:mm:ss} – {EndUtc.ToLocalTime():HH:mm:ss}";
 
     public DateTimeOffset StartUtc { get; set; }
 

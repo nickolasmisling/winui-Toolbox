@@ -173,7 +173,9 @@ public sealed class CommandRegistry : ICommandRegistry
     /// Fuzzy-matches commands against a user query (VS Code Command Palette style).
     /// When query is empty, returns all commands sorted by Category then Title.
     /// </summary>
-    public IReadOnlyList<CommandContribution> Search(string? query)
+    public IReadOnlyList<CommandContribution> Search(string? query) => Search(query, null);
+
+    private IReadOnlyList<CommandContribution> Search(string? query, Dictionary<string, int>? recentRank)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -208,6 +210,7 @@ public sealed class CommandRegistry : ICommandRegistry
 
         return scored
             .OrderByDescending(x => x.Score)
+            .ThenBy(x => recentRank?.GetValueOrDefault(x.Cmd.Id, int.MaxValue) ?? int.MaxValue)
             .ThenBy(x => x.Cmd.Category, StringComparer.OrdinalIgnoreCase)
             .ThenBy(x => x.Cmd.Title, StringComparer.OrdinalIgnoreCase)
             .Select(x => x.Cmd)
@@ -216,7 +219,7 @@ public sealed class CommandRegistry : ICommandRegistry
 
     /// <summary>
     /// Returns commands prioritized with recently executed commands at the top when query is empty,
-    /// or fuzzy-scored with a small recency boost when searching.
+    /// or fuzzy-scored with recent commands first among equally strong matches.
     /// </summary>
     public IReadOnlyList<(CommandContribution Command, bool IsRecent)> SearchWithRecents(string? query)
     {
@@ -227,7 +230,7 @@ public sealed class CommandRegistry : ICommandRegistry
             recentRank[recents[i]] = i;
         }
 
-        var matched = Search(query);
+        var matched = Search(query, recentRank);
         if (string.IsNullOrWhiteSpace(query))
         {
             var recentList = new List<(CommandContribution, bool)>();
