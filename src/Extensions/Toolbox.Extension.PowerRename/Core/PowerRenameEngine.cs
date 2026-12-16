@@ -11,7 +11,7 @@ namespace Toolbox.Extension.PowerRename.Core;
 /// <summary>
 /// Pure-C# batch rename engine: directory scanning with glob/depth filters,
 /// plain &amp; ReDoS-safe regex matching with capture groups, ${counter} enumeration,
-/// case transforms, Windows collision/invalid-char detection, two-phase atomic apply,
+/// case transforms, Windows collision/invalid-char detection, two-phase apply with rollback,
 /// and full multi-batch Undo.
 /// </summary>
 public sealed class PowerRenameEngine
@@ -182,8 +182,6 @@ public sealed class PowerRenameEngine
                 return result;
             }
 
-            string parent = Path.GetDirectoryName(item.FullPath) ?? string.Empty;
-            string newFullPath = string.IsNullOrEmpty(parent) ? newName : Path.Combine(parent, newName);
             bool willChange = !string.Equals(newName, item.Name, StringComparison.Ordinal);
 
             result.Rows.Add(new RenamePreviewRow
@@ -191,7 +189,6 @@ public sealed class PowerRenameEngine
                 OriginalFullPath = item.FullPath,
                 OriginalName = item.Name,
                 NewName = newName,
-                NewFullPath = newFullPath,
                 IsDirectory = item.IsDirectory,
                 WillChange = willChange,
                 IsSelected = true
@@ -208,9 +205,10 @@ public sealed class PowerRenameEngine
     {
         pathExistsOnDisk ??= static p => File.Exists(p) || Directory.Exists(p);
 
-        // Reset conflict state
+        // Check sibling collisions in the original folder, even after a selection change.
         foreach (RenamePreviewRow row in preview.Rows)
         {
+            row.NewFullPath = Path.Join(Path.GetDirectoryName(row.OriginalFullPath), row.NewName);
             row.HasConflict = false;
             row.ConflictReason = null;
         }
@@ -292,6 +290,31 @@ public sealed class PowerRenameEngine
             }
         }
 
+        // Resolve final paths top-down for previews, CSV export and undo records.
+        // A renamed grandparent may have unchanged directories below it.
+        if (activeRows.Any(row => row.IsDirectory))
+        {
+            var destinations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var row in preview.Rows.OrderBy(r => r.OriginalFullPath.Length))
+            {
+                var parent = Path.GetDirectoryName(row.OriginalFullPath);
+                while (!string.IsNullOrEmpty(parent))
+                {
+                    if (destinations.TryGetValue(parent, out var destination))
+                    {
+                        row.NewFullPath = destination + row.NewFullPath[parent.Length..];
+                        break;
+                    }
+                    parent = Path.GetDirectoryName(parent);
+                }
+
+                if (row.IsDirectory && row.IsSelected && row.WillChange && !row.HasConflict)
+                {
+                    destinations[row.OriginalFullPath] = row.NewFullPath;
+                }
+            }
+        }
+
         preview.ChangedCount = changedCount;
         preview.ConflictCount = conflictCount;
     }
@@ -309,14 +332,11 @@ public sealed class PowerRenameEngine
             return RenameApplyResult.Fail("Resolve all conflicts before applying.");
         }
 
-        // Order: files first, then directories deepest-first so parent renames do not break child paths.
-        var ordered = candidates
-            .OrderBy(r => r.IsDirectory ? 1 : 0)
-            .ThenByDescending(r => r.OriginalFullPath.Length)
+        var operations = candidates
             .Select(r => new RenameOperation(r.OriginalFullPath, r.NewFullPath))
             .ToList();
 
-        RenameApplyResult execResult = ExecuteTwoPhaseRename(ordered);
+        RenameApplyResult execResult = ExecuteTwoPhaseRename(operations);
         if (!execResult.Success)
         {
             return execResult;
@@ -326,7 +346,7 @@ public sealed class PowerRenameEngine
         {
             TimestampUtc = DateTime.UtcNow,
             Folder = folder,
-            Operations = ordered
+            Operations = operations
         };
         _undoStack.Push(record);
         execResult.Record = record;
@@ -528,9 +548,7 @@ public sealed class PowerRenameEngine
     private static string FormatCounter(long value, int padding)
     {
         int width = Math.Clamp(padding, 1, 16);
-        return value < 0
-            ? "-" + Math.Abs(value).ToString(CultureInfo.InvariantCulture).PadLeft(width, '0')
-            : value.ToString(CultureInfo.InvariantCulture).PadLeft(width, '0');
+        return value.ToString($"D{width}", CultureInfo.InvariantCulture);
     }
 
     private static string ReplaceAllPlain(string source, string search, string replacement, StringComparison comparison)
@@ -571,7 +589,8 @@ public sealed class PowerRenameEngine
             return "Name cannot end with a space or period";
         }
 
-        string stem = Path.GetFileNameWithoutExtension(name);
+        int dot = name.IndexOf('.');
+        string stem = (dot < 0 ? name : name[..dot]).TrimEnd(' ');
         if (ReservedDeviceNames.Contains(stem))
         {
             return $"Reserved Windows device name '{stem}'";
@@ -582,49 +601,55 @@ public sealed class PowerRenameEngine
 
     private static RenameApplyResult ExecuteTwoPhaseRename(IReadOnlyList<RenameOperation> operations)
     {
-        var tempMoves = new List<(string OldPath, string TempPath, string NewPath, bool IsDir)>(operations.Count);
-        var finalizedMoves = new List<(string TempPath, string NewPath, bool IsDir)>(operations.Count);
+        // Finish all sibling swaps before moving their parent. Recording both phases
+        // means rollback restores the parent path before touching any of its children.
+        var moves = new Stack<(string From, string To, bool IsDir)>(operations.Count * 2);
+
+        void Move(string from, string to, bool isDir)
+        {
+            MoveEntry(from, to, isDir);
+            moves.Push((from, to, isDir));
+        }
 
         try
         {
-            // Phase 1: move each source to a unique temporary sibling path.
-            foreach (RenameOperation op in operations)
+            var groups = operations
+                .GroupBy(op => Path.GetDirectoryName(op.OldPath) ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(group => group.Key.Length);
+            foreach (var group in groups)
             {
-                bool isDir = Directory.Exists(op.OldPath);
-                if (!isDir && !File.Exists(op.OldPath))
+                var staged = new List<(string Temp, string Target, bool IsDir)>();
+                foreach (var op in group)
                 {
-                    throw new FileNotFoundException($"Source item no longer exists: '{op.OldPath}'", op.OldPath);
+                    bool isDir = Directory.Exists(op.OldPath);
+                    if (!isDir && !File.Exists(op.OldPath))
+                    {
+                        throw new FileNotFoundException($"Source item no longer exists: '{op.OldPath}'", op.OldPath);
+                    }
+
+                    string temp = Path.Combine(group.Key, $".__pr_tmp_{Guid.NewGuid():N}");
+                    // The recorded destination includes any ancestor renames still to come.
+                    string target = Path.Combine(group.Key, Path.GetFileName(op.NewPath));
+                    Move(op.OldPath, temp, isDir);
+                    staged.Add((temp, target, isDir));
                 }
 
-                string parent = Path.GetDirectoryName(op.OldPath) ?? string.Empty;
-                string tempPath = Path.Combine(parent, $".__pr_tmp_{Guid.NewGuid():N}");
-                MoveEntry(op.OldPath, tempPath, isDir);
-                tempMoves.Add((op.OldPath, tempPath, op.NewPath, isDir));
+                foreach (var (temp, target, isDir) in staged)
+                {
+                    Move(temp, target, isDir);
+                }
             }
 
-            // Phase 2: move each temp path to its final destination.
-            foreach ((string _, string tempPath, string newPath, bool isDir) in tempMoves)
-            {
-                MoveEntry(tempPath, newPath, isDir);
-                finalizedMoves.Add((tempPath, newPath, isDir));
-            }
-
-            return new RenameApplyResult
-            {
-                Success = true,
-                RenamedCount = operations.Count
-            };
+            return new RenameApplyResult { Success = true, RenamedCount = operations.Count };
         }
         catch (Exception ex)
         {
-            // Best-effort rollback in reverse order.
             bool rollbackOk = true;
-            for (int i = finalizedMoves.Count - 1; i >= 0; i--)
+            while (moves.TryPop(out var move))
             {
-                (string tempPath, string newPath, bool isDir) = finalizedMoves[i];
                 try
                 {
-                    MoveEntry(newPath, tempPath, isDir);
+                    MoveEntry(move.To, move.From, move.IsDir);
                 }
                 catch
                 {
@@ -632,20 +657,8 @@ public sealed class PowerRenameEngine
                 }
             }
 
-            for (int i = tempMoves.Count - 1; i >= 0; i--)
-            {
-                (string oldPath, string tempPath, string _, bool isDir) = tempMoves[i];
-                try
-                {
-                    MoveEntry(tempPath, oldPath, isDir);
-                }
-                catch
-                {
-                    rollbackOk = false;
-                }
-            }
-
-            return RenameApplyResult.Fail(ex.Message, rolledBack: rollbackOk);
+            string error = rollbackOk ? ex.Message : $"{ex.Message} Rollback was incomplete. Check the affected folders.";
+            return RenameApplyResult.Fail(error, rolledBack: rollbackOk);
         }
     }
 
